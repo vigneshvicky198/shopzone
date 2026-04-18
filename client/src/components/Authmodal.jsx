@@ -3,17 +3,12 @@ import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
   X,
-  Mail,
-  Lock,
-  User,
   Eye,
   EyeOff,
-  CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 
 export default function AuthModal({ close }) {
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState("login"); // login | register | forgot
   const [showPass, setShowPass] = useState(false);
 
   const [status, setStatus] = useState({
@@ -30,7 +25,7 @@ export default function AuthModal({ close }) {
   const { login } = useAuth();
   const modalRef = useRef();
 
-  // outside click
+  // close outside
   useEffect(() => {
     const handleClick = (e) => {
       if (!modalRef.current?.contains(e.target)) close();
@@ -46,43 +41,76 @@ export default function AuthModal({ close }) {
     return () => window.removeEventListener("keydown", esc);
   }, [close]);
 
+  // 🔥 SUBMIT
   const submit = async () => {
     try {
       setStatus({ type: null, message: "" });
+
+      if (!form.email) {
+        return setStatus({
+          type: "error",
+          message: "Please enter email",
+        });
+      }
+
+      // FORGOT PASSWORD
+      if (mode === "forgot") {
+        const res = await API.post("/auth/forgot-password", {
+          email: form.email.trim(),
+        });
+
+        return setStatus({
+          type: "success",
+          message: res.data.message || "Reset link sent 📧",
+        });
+      }
+
+      if (!form.password) {
+        return setStatus({
+          type: "error",
+          message: "Please enter password",
+        });
+      }
 
       const isLogin = mode === "login";
 
       const res = await API.post(
         isLogin ? "/auth/login" : "/auth/register",
         isLogin
-          ? { email: form.email, password: form.password }
-          : form
+          ? {
+              email: form.email.trim(),
+              password: form.password.trim(),
+            }
+          : {
+              name: form.name,
+              email: form.email.trim(),
+              password: form.password.trim(),
+            }
       );
 
-      // ✅ LOGIN FLOW
+      // LOGIN
       if (isLogin) {
         setStatus({
           type: "success",
-          message: "Login successful! Welcome back 👋",
+          message: "Login successful! 👋",
         });
 
         setTimeout(() => {
-          login(res.data.accessToken, res.data.user); // ✅ FIXED
+          login(res.data.accessToken, res.data.user);
           close();
         }, 1200);
       }
 
-      // ✅ REGISTER FLOW
+      // REGISTER
       else {
         setStatus({
           type: "success",
-          message: "Registration successful! Please login 🔐",
+          message: "Registered! Please verify email 📧",
         });
 
-        // clear password + switch to login
         setTimeout(() => {
           setMode("login");
-          setForm({ ...form, password: "" });
+          setForm({ name: "", email: "", password: "" });
           setStatus({ type: null, message: "" });
         }, 1500);
       }
@@ -92,7 +120,7 @@ export default function AuthModal({ close }) {
         type: "error",
         message:
           err.response?.data?.message ||
-          "Something went wrong. Try again.",
+          "Something went wrong",
       });
     }
   };
@@ -100,122 +128,152 @@ export default function AuthModal({ close }) {
   const isSuccess = status.type === "success";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm">
       <div
         ref={modalRef}
-        className={`relative w-[420px] p-8 rounded-3xl backdrop-blur-xl border transition-all duration-500 animate-fadeIn ${
-          isSuccess
-            ? "bg-gradient-to-br from-emerald-900/60 to-black/60 border-emerald-500/50 shadow-[0_0_40px_rgba(16,185,129,0.4)]"
-            : "bg-gradient-to-br from-purple-900/40 to-black/40 border-white/20 shadow-[0_0_40px_rgba(168,85,247,0.3)]"
-        }`}
+        className="bg-white w-full max-w-md p-8 rounded-2xl shadow-xl relative"
       >
         {/* Close */}
         <button
           onClick={close}
-          disabled={isSuccess}
-          className={`absolute top-4 right-4 transition ${
-            isSuccess ? "text-transparent" : "text-white hover:text-red-400"
-          }`}
+          className="absolute top-5 right-5 text-gray-400 hover:text-black"
         >
-          <X size={22} />
+          <X size={20} />
         </button>
 
         {/* Title */}
-        <h2 className="text-2xl font-bold text-center text-white mb-6">
-          {mode === "login" ? "Welcome Back" : "Create Account"}
+        <h2 className="text-2xl font-semibold text-center mb-6">
+          {mode === "login"
+            ? "Login"
+            : mode === "register"
+            ? "Register"
+            : "Forgot Password"}
         </h2>
 
-        {/* Status Message */}
+        {/* Status */}
         {status.message && (
           <div
-            className={`mb-4 flex items-center gap-2 p-3 rounded-lg border ${
+            className={`p-3 mb-4 rounded-lg text-sm ${
               isSuccess
-                ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300"
-                : "bg-red-500/20 border-red-500/50 text-red-300"
+                ? "bg-green-100 text-green-700"
+                : "bg-red-100 text-red-700"
             }`}
           >
-            {isSuccess ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-            <p className="text-sm">{status.message}</p>
+            {status.message}
           </div>
         )}
 
         {/* Inputs */}
         <div className="flex flex-col gap-4">
-
+          {/* Name */}
           {mode === "register" && (
+            <input
+              type="text"
+              placeholder="Name"
+              value={form.name}
+              onChange={(e) =>
+                setForm({ ...form, name: e.target.value })
+              }
+              className="input"
+            />
+          )}
+
+          {/* Email */}
+          <input
+            type="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={(e) =>
+              setForm({ ...form, email: e.target.value })
+            }
+            className="input"
+          />
+
+          {/* Password */}
+          {mode !== "forgot" && (
             <div className="relative">
-              <User className="icon" size={18} />
               <input
-                className="input2"
-                placeholder="Full Name"
-                disabled={isSuccess}
+                type={showPass ? "text" : "password"}
+                placeholder="Password"
+                value={form.password}
                 onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
+                  setForm({ ...form, password: e.target.value })
                 }
+                className="input pr-10"
               />
+
+              <button
+                type="button"
+                onClick={() => setShowPass(!showPass)}
+                className="absolute right-3 top-3 text-gray-400"
+              >
+                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           )}
 
-          <div className="relative">
-            <Mail className="icon" size={18} />
-            <input
-              className="input2"
-              placeholder="Email"
-              disabled={isSuccess}
-              onChange={(e) =>
-                setForm({ ...form, email: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="relative">
-            <Lock className="icon" size={18} />
-            <input
-              type={showPass ? "text" : "password"}
-              className="input2 pr-10"
-              placeholder="Password"
-              disabled={isSuccess}
-              onChange={(e) =>
-                setForm({ ...form, password: e.target.value })
-              }
-            />
-
-            <button
-              onClick={() => setShowPass(!showPass)}
-              disabled={isSuccess}
-              className="absolute right-3 top-3 text-gray-400 hover:text-white"
-            >
-              {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
+          {/* Forgot Password */}
+          {mode === "login" && (
+            <div className="text-right -mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("forgot");
+                  setStatus({ type: null, message: "" });
+                }}
+                className="text-sm text-gray-500 hover:text-black transition"
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Button */}
         <button
           onClick={submit}
-          disabled={isSuccess}
-          className={`w-full mt-6 py-3 rounded-full text-white font-semibold transition ${
-            isSuccess
-              ? "bg-emerald-500 cursor-not-allowed"
-              : "bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 hover:scale-105"
-          }`}
+          className="w-full mt-6 bg-black text-white py-3 rounded-xl hover:bg-gray-800"
         >
-          {isSuccess ? "Success!" : mode === "login" ? "Login" : "Register"}
+          {mode === "login"
+            ? "Login"
+            : mode === "register"
+            ? "Register"
+            : "Send Reset Link"}
         </button>
 
         {/* Switch */}
-        {!isSuccess && (
-          <p
-            onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setStatus({ type: null, message: "" });
-            }}
-            className="text-center text-gray-400 mt-5 cursor-pointer hover:text-white"
-          >
-            {mode === "login"
-              ? "Don't have an account? Create one"
-              : "Already have an account? Login"}
+        {mode !== "forgot" ? (
+          <p className="text-center mt-4 text-sm text-gray-500">
+            {mode === "login" ? (
+              <>
+                Don't have an account?{" "}
+                <button
+                  onClick={() => setMode("register")}
+                  className="text-black font-medium"
+                >
+                  Register
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{" "}
+                <button
+                  onClick={() => setMode("login")}
+                  className="text-black font-medium"
+                >
+                  Login
+                </button>
+              </>
+            )}
+          </p>
+        ) : (
+          <p className="text-center mt-4 text-sm text-gray-500">
+            <button
+              onClick={() => setMode("login")}
+              className="text-black font-medium"
+            >
+              Back to login
+            </button>
           </p>
         )}
       </div>

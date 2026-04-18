@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema(
   {
@@ -23,14 +22,20 @@ const userSchema = new mongoose.Schema(
       minlength: 6,
     },
 
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    verifyToken: String,
+    verifyTokenExpire: Date,
+
+    resetPasswordToken: String,
+    resetPasswordExpire: Date,
+
     refreshToken: String,
-    resetToken: String,
-    resetTokenExpire: Date,
   },
   { timestamps: true }
 );
-
-
-
 
 export default mongoose.model("User", userSchema);

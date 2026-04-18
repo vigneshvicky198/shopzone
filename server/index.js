@@ -9,6 +9,7 @@ import productRoutes from "./routes/product.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 
 import errorHandler from "./middleware/error.middleware.js";
+import uploadRoutes from "./routes/upload.js";
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/payment", paymentRoutes);
+app.use("/api/upload", uploadRoutes);
 
 app.use(errorHandler);
 connectDB();

@@ -1,12 +1,37 @@
 import jwt from "jsonwebtoken";
-import env from "dotenv";
+import dotenv from "dotenv";
 
-env.config();
+dotenv.config();
 
-export const generateAccessToken = (userId) => {
-  return jwt.sign({ userId }, process.env.accessSecret, { expiresIn: "15m" });
+// ✅ ACCESS TOKEN
+export const generateAccessToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+      email: user.email,
+    },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: "15m" }
+  );
 };
 
-export const generateRefreshToken = (userId) => {
-  return jwt.sign({ userId }, process.env.refreshSecret, { expiresIn: "7d" });
+// ✅ REFRESH TOKEN
+export const generateRefreshToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+    },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: "7d" }
+  );
+};
+
+// ✅ VERIFY ACCESS TOKEN
+export const verifyAccessToken = (token) => {
+  return jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+};
+
+// ✅ VERIFY REFRESH TOKEN
+export const verifyRefreshToken = (token) => {
+  return jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
 };
